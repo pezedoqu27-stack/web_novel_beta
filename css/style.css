@@ -1,0 +1,696 @@
+/* ===== ПЕРЕМЕННЫЕ И ЦВЕТА ===== */
+:root {
+    /* Аниме-палитра */
+    --primary: #ff6b9d;
+    --primary-dark: #d4507a;
+    --secondary: #9b59b6;
+    --accent: #3498db;
+    --bg-dark: #1a1a2e;
+    --bg-medium: #16213e;
+    --text-light: #ffffff;
+    --text-dim: rgba(255, 255, 255, 0.7);
+    --glass-bg: rgba(20, 20, 40, 0.85);
+    --glass-border: rgba(255, 107, 157, 0.3);
+    --success: #2ecc71;
+    --warning: #f39c12;
+
+    /* Типографика */
+    --font-main: 'Nunito', sans-serif;
+
+    /* Размеры */
+    --dialogue-height: 200px;
+    --transition-speed: 0.3s;
+}
+
+/* ===== СБРОС И БАЗОВЫЕ СТИЛИ ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-main);
+    background: var(--bg-dark);
+    color: var(--text-light);
+    overflow: hidden;
+    user-select: none;
+}
+
+/* ===== ЭКРАНЫ ===== */
+.screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+
+.screen.active {
+    display: flex;
+}
+
+/* Оверлейные экраны (лог, сохранения) */
+.overlay-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.9);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.overlay-screen.active {
+    display: flex;
+}
+
+.overlay-container {
+    background: var(--glass-bg);
+    backdrop-filter: blur(15px);
+    border: 2px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 2rem;
+    max-width: 600px;
+    width: 90%;
+    max-height: 80vh;
+    animation: fadeInUp 0.3s ease-out;
+}
+
+.overlay-container h2 {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    color: var(--primary);
+    font-size: 1.5rem;
+}
+
+/* ===== ГЛАВНОЕ МЕНЮ ===== */
+#main-menu {
+    background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-medium) 100%);
+    background-image:
+        radial-gradient(circle at 20% 80%, rgba(255, 107, 157, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(155, 89, 182, 0.15) 0%, transparent 50%),
+        linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-medium) 100%);
+}
+
+.menu-container {
+    text-align: center;
+    animation: fadeInUp 0.8s ease-out;
+}
+
+.game-title {
+    font-size: 4rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: 0 0 40px rgba(255, 107, 157, 0.5);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.1em;
+}
+
+.game-subtitle {
+    font-size: 1.2rem;
+    color: var(--text-dim);
+    margin-bottom: 3rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+}
+
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.menu-btn {
+    padding: 1rem 3rem;
+    font-size: 1.1rem;
+    font-family: var(--font-main);
+    font-weight: 600;
+    border: 2px solid var(--primary);
+    background: transparent;
+    color: var(--text-light);
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all var(--transition-speed) ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.menu-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 107, 157, 0.3), transparent);
+    transition: left 0.5s ease;
+}
+
+.menu-btn:hover::before {
+    left: 100%;
+}
+
+.menu-btn:hover {
+    background: var(--primary);
+    box-shadow: 0 0 30px rgba(255, 107, 157, 0.5);
+    transform: translateY(-2px);
+}
+
+.menu-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.menu-btn:disabled:hover {
+    background: transparent;
+    transform: none;
+    box-shadow: none;
+}
+
+.menu-version {
+    margin-top: 2rem;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    opacity: 0.5;
+}
+
+/* ===== ИГРОВОЙ ЭКРАН ===== */
+#game-screen {
+    background: var(--bg-dark);
+}
+
+/* Фоновый слой */
+#background-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    transition: opacity 0.5s ease;
+}
+
+/* Слой персонажей */
+#characters-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100% - var(--dialogue-height));
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    padding: 0 5%;
+}
+
+.character-slot {
+    width: 30%;
+    height: 90%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.character-slot img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.5));
+    transition: all 0.4s ease;
+}
+
+/* Подсветка говорящего персонажа */
+.character-slot img.speaking {
+    filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 20px rgba(255, 107, 157, 0.4)) brightness(1.1);
+    transform: scale(1.03) translateY(-5px);
+}
+
+/* Затемнение неактивных персонажей */
+.character-slot img.dimmed {
+    filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.5)) brightness(0.55) saturate(0.7);
+    transform: scale(0.98);
+}
+
+/* Диалоговое окно - аниме стиль */
+#dialogue-box {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--dialogue-height);
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    border-top: 2px solid var(--glass-border);
+    padding: 1.5rem 3rem;
+    cursor: pointer;
+}
+
+#dialogue-box::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--primary), var(--secondary), transparent);
+}
+
+#speaker-name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 0.8rem;
+    text-shadow: 0 0 10px rgba(255, 107, 157, 0.5);
+    letter-spacing: 0.05em;
+    transition: color 0.3s ease;
+}
+
+#dialogue-text {
+    font-size: 1.2rem;
+    line-height: 1.8;
+    color: var(--text-light);
+    min-height: 80px;
+}
+
+#click-indicator {
+    position: absolute;
+    bottom: 1rem;
+    right: 2rem;
+    color: var(--primary);
+    animation: bounce 1s infinite;
+    font-size: 1.5rem;
+}
+
+/* Панель выборов */
+#choices-panel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    z-index: 100;
+}
+
+#choices-panel.hidden {
+    display: none;
+}
+
+.choice-btn {
+    padding: 1.2rem 3rem;
+    font-size: 1.1rem;
+    font-family: var(--font-main);
+    font-weight: 600;
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    border: 2px solid var(--glass-border);
+    color: var(--text-light);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all var(--transition-speed) ease;
+    min-width: 300px;
+    text-align: center;
+}
+
+.choice-btn:hover {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    border-color: var(--primary);
+    transform: scale(1.05);
+    box-shadow: 0 0 30px rgba(255, 107, 157, 0.4);
+}
+
+/* UI кнопки */
+#game-ui {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.ui-btn {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: var(--glass-bg);
+    backdrop-filter: blur(5px);
+    border: 1px solid var(--glass-border);
+    color: var(--text-light);
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all var(--transition-speed) ease;
+}
+
+.ui-btn:hover {
+    background: var(--primary);
+    transform: scale(1.1);
+}
+
+.ui-btn.active {
+    background: var(--primary);
+    box-shadow: 0 0 15px rgba(255, 107, 157, 0.5);
+}
+
+/* Индикатор музыки */
+#music-indicator {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--glass-bg);
+    backdrop-filter: blur(5px);
+    border-radius: 20px;
+    border: 1px solid var(--glass-border);
+    font-size: 0.9rem;
+    color: var(--text-dim);
+}
+
+#music-icon {
+    animation: pulse 2s infinite;
+}
+
+/* Уведомления */
+#notification {
+    position: absolute;
+    top: 4rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--success);
+    border-radius: 10px;
+    padding: 0.8rem 1.5rem;
+    color: var(--text-light);
+    font-size: 0.95rem;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 500;
+}
+
+#notification.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* ===== ЛОГ ДИАЛОГОВ ===== */
+.log-container {
+    max-height: 70vh;
+}
+
+#log-content {
+    max-height: 50vh;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+#log-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+#log-content::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+#log-content::-webkit-scrollbar-thumb {
+    background: var(--primary);
+    border-radius: 3px;
+}
+
+.log-entry {
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.log-entry:last-child {
+    border-bottom: none;
+}
+
+.log-speaker {
+    color: var(--primary);
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+    font-size: 0.9rem;
+}
+
+.log-text {
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+/* ===== ЭКРАН СОХРАНЕНИЙ ===== */
+.save-container {
+    min-width: 400px;
+}
+
+#save-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-bottom: 1.5rem;
+}
+
+.save-slot {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all var(--transition-speed) ease;
+}
+
+.save-slot:hover {
+    background: rgba(255, 107, 157, 0.15);
+    border-color: var(--primary);
+    transform: translateX(5px);
+}
+
+.slot-number {
+    font-weight: 700;
+    color: var(--primary);
+    font-size: 1.1rem;
+    min-width: 60px;
+}
+
+.slot-info {
+    flex: 1;
+}
+
+.slot-scene {
+    color: var(--text-light);
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+}
+
+.slot-date {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+}
+
+.slot-empty {
+    color: var(--text-dim);
+    font-style: italic;
+}
+
+.slot-delete {
+    background: rgba(231, 76, 60, 0.2);
+    border: 1px solid rgba(231, 76, 60, 0.5);
+    color: #e74c3c;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.slot-delete:hover {
+    background: #e74c3c;
+    color: white;
+}
+
+/* ===== ЭКРАН НАСТРОЕК ===== */
+#settings-screen {
+    background: rgba(0, 0, 0, 0.9);
+}
+
+.settings-container {
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    border: 2px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 3rem;
+    min-width: 400px;
+}
+
+.settings-container h2 {
+    text-align: center;
+    margin-bottom: 2rem;
+    color: var(--primary);
+    font-size: 1.8rem;
+}
+
+.setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    gap: 2rem;
+}
+
+.setting-row label {
+    font-size: 1rem;
+    color: var(--text-dim);
+}
+
+.setting-row input[type="range"] {
+    width: 150px;
+    accent-color: var(--primary);
+}
+
+/* ===== АНИМАЦИИ ===== */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes bounce {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* Анимация появления персонажа */
+.character-enter {
+    animation: characterEnter 0.5s ease-out;
+}
+
+@keyframes characterEnter {
+    from {
+        opacity: 0;
+        transform: translateY(50px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ===== АДАПТИВНОСТЬ ===== */
+@media (max-width: 768px) {
+    .game-title {
+        font-size: 2.5rem;
+    }
+
+    #dialogue-box {
+        padding: 1rem 1.5rem;
+    }
+
+    #dialogue-text {
+        font-size: 1rem;
+    }
+
+    .choice-btn {
+        min-width: 250px;
+        padding: 1rem 2rem;
+    }
+
+    #game-ui {
+        gap: 0.3rem;
+    }
+
+    .ui-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 1rem;
+    }
+
+    .overlay-container {
+        padding: 1.5rem;
+    }
+
+    .save-container {
+        min-width: auto;
+    }
+}
+
+/* Мобильные устройства */
+@media (max-width: 480px) {
+    .game-title {
+        font-size: 2rem;
+    }
+
+    .menu-btn {
+        padding: 0.8rem 2rem;
+        font-size: 1rem;
+    }
+
+    #game-ui {
+        flex-wrap: wrap;
+        max-width: 160px;
+        justify-content: flex-end;
+    }
+
+    .choice-btn {
+        min-width: 200px;
+        padding: 0.8rem 1.5rem;
+        font-size: 1rem;
+    }
+}

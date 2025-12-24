@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Клуб одиноких сердец - Визуальная новелла</title>
+    <meta name="description" content="Визуальная новелла - Клуб одиноких сердец">
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Главное меню -->
+    <div id="main-menu" class="screen active">
+        <div class="menu-container">
+            <h1 class="game-title">Клуб одиноких сердец</h1>
+            <p class="game-subtitle">Визуальная новелла</p>
+            <div class="menu-buttons">
+                <button id="btn-new-game" class="menu-btn">Новая игра</button>
+                <button id="btn-continue" class="menu-btn" disabled>Продолжить</button>
+                <button id="btn-gallery" class="menu-btn">Галерея</button>
+                <button id="btn-settings" class="menu-btn">Настройки</button>
+            </div>
+            <div class="menu-version">v1.1</div>
+        </div>
+    </div>
+
+    <!-- Игровой экран -->
+    <div id="game-screen" class="screen">
+        <!-- Фон -->
+        <div id="background-layer"></div>
+
+        <!-- Персонажи -->
+        <div id="characters-layer">
+            <div id="char-left" class="character-slot"></div>
+            <div id="char-center" class="character-slot"></div>
+            <div id="char-right" class="character-slot"></div>
+        </div>
+
+        <!-- Диалоговое окно -->
+        <div id="dialogue-box">
+            <div id="speaker-name"></div>
+            <div id="dialogue-text"></div>
+            <div id="click-indicator">▼</div>
+        </div>
+
+        <!-- Панель выборов -->
+        <div id="choices-panel" class="hidden"></div>
+
+        <!-- UI кнопки -->
+        <div id="game-ui">
+            <button id="btn-save" class="ui-btn" title="Сохранить (S)">💾</button>
+            <button id="btn-load" class="ui-btn" title="Загрузить">📂</button>
+            <button id="btn-log" class="ui-btn" title="История (L)">📜</button>
+            <button id="btn-auto" class="ui-btn" title="Авто (A)">▶</button>
+            <button id="btn-skip" class="ui-btn" title="Пропуск">⏩</button>
+            <button id="btn-fullscreen" class="ui-btn" title="Полный экран (F)">⛶</button>
+            <button id="btn-menu" class="ui-btn" title="Меню (Esc)">☰</button>
+        </div>
+
+        <!-- Индикатор музыки -->
+        <div id="music-indicator">
+            <span id="music-icon">🎵</span>
+            <span id="music-name">Нет музыки</span>
+        </div>
+
+        <!-- Уведомления -->
+        <div id="notification"></div>
+    </div>
+
+    <!-- Экран настроек -->
+    <div id="settings-screen" class="screen">
+        <div class="settings-container">
+            <h2>Настройки</h2>
+            <div class="setting-row">
+                <label>Громкость музыки</label>
+                <input type="range" id="music-volume" min="0" max="100" value="70">
+            </div>
+            <div class="setting-row">
+                <label>Громкость эффектов</label>
+                <input type="range" id="sfx-volume" min="0" max="100" value="80">
+            </div>
+            <div class="setting-row">
+                <label>Скорость текста</label>
+                <input type="range" id="text-speed" min="1" max="10" value="5">
+            </div>
+            <div class="setting-row">
+                <label>Автопрокрутка (сек)</label>
+                <input type="range" id="auto-speed" min="1" max="10" value="3">
+            </div>
+            <button id="btn-settings-back" class="menu-btn">Назад</button>
+        </div>
+    </div>
+
+    <!-- Экран лога диалогов -->
+    <div id="log-screen" class="overlay-screen">
+        <div class="overlay-container log-container">
+            <h2>История диалогов</h2>
+            <div id="log-content"></div>
+            <button id="btn-log-back" class="menu-btn">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Экран сохранений -->
+    <div id="save-screen" class="overlay-screen">
+        <div class="overlay-container save-container">
+            <h2>Сохранения</h2>
+            <div id="save-slots"></div>
+            <button id="btn-save-back" class="menu-btn">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Аудио элементы -->
+    <audio id="bgm-player" loop></audio>
+
+    <script src="js/characters.js"></script>
+    <script src="js/script.js"></script>
+    <script src="js/engine.js"></script>
+</body>
+
+</html>
