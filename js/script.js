@@ -7,7 +7,7 @@ const SCRIPT = [
     // ===== Начало: Новогодний вечер =====
     {
         label: "start",
-        background: "black", // Специальный фон
+        background: "first_scene",
         music: "main_theme",
         characters: [],
         speaker: null,
@@ -53,12 +53,15 @@ const SCRIPT = [
     // ===== Переход к шкафу =====
 
     {
+
         characters: [],
         speaker: "Катя",
         text: "Даша, ты права, блин. А помните, Вероника, ты про свой старый шкаф от бабушки рассказывала? Тот, что в наследство достался, с какими-то странными резьбами. Давай покажи, а? Новогоднее приключение!"
     },
 
     {
+        background: "shkaf",
+        transition: "fade",
         characters: [],
         speaker: "Вероника",
         text: "Ой, Белка, ты как ребёнок. Ладно, девки, пошли в комнату. Шкаф этот — антиквариат, бабушка говорила, в нём 'секреты времён'. Я его даже не открывала толком, пыльный хлам."
@@ -72,6 +75,7 @@ const SCRIPT = [
 
     {
         background: "black",
+        transition: "flash",
         music: "mysterious_theme",
         characters: [],
         speaker: null,
@@ -83,6 +87,7 @@ const SCRIPT = [
     {
         label: "school_past",
         background: "class_day",
+        transition: "fade",
         // Показываем всех персонажей (движок показывает до 3х, будем чередовать или покажем основных)
         characters: [
             { name: "dasha", sprite: "neutral", position: "center" },
@@ -287,7 +292,7 @@ const SCRIPT = [
     // Переход к классу на закате
     {
         label: "classroom_sunset",
-        background: "class_day", // Используем дневной, так как нет заката
+        background: "class_sunset",
         characters: [
             { name: "dasha", sprite: "sad", position: "center" },
             { name: "veronika", sprite: "thinking", position: "left" },
@@ -412,6 +417,7 @@ const SCRIPT = [
     {
         label: "deeper_investigation",
         background: "class_night",
+        transition: "dissolve",
         characters: [
             { name: "dasha", sprite: "sad", position: "center" },
             { name: "veronika", sprite: "neutral", position: "left" },
@@ -670,6 +676,7 @@ const SCRIPT = [
     {
         label: "ending_trust",
         background: "black",
+        transition: "flash",
         characters: [],
         speaker: null,
         text: "Они входят вместе. Вихрь — и петля рвётся. Просыпаются в настоящем, в квартире Вероники. Маша с ними: 'Спасибо, клуб. Шкаф был тестом бабушки — сплотить одиноких сердец. Похищение — иллюзия, чтобы вы нашли друг друга заново'."
@@ -773,7 +780,7 @@ const SCRIPT = [
         label: "bad_ending",
         background: "class_night",
         characters: [
-            { name: "polina", sprite: "sad", position: "left" },
+            { name: "polina", sprite: "neutral", position: "left" },
             { name: "liza", sprite: "sad", position: "right" }
         ],
         speaker: null,
@@ -829,7 +836,20 @@ const BACKGROUNDS = {
     school_night: {
         file: "school_night.jpg",
         description: "Школа ночью"
+    },
+    first_scene: {
+        file: "first_scene.png",
+        description: "Первая сцена"
+    },
+    black: {
+        file: "black.png",
+        description: "Первая сцена"
+    },
+    shkaf: {
+        file: "shkaf.png",
+        description: "Шкаф"
     }
+
 };
 
 /**
@@ -837,19 +857,53 @@ const BACKGROUNDS = {
  */
 const MUSIC = {
     main_theme: {
-        file: "main_theme.mp3",
+        file: "maintheme.mp3",
         name: "Главная тема"
     },
     mysterious_theme: {
-        file: "mysterious_theme.mp3",
+        file: "mystery.mp3",
         name: "Таинственная мелодия"
     },
     fun_theme: {
-        file: "fun_theme.mp3",
+        file: "fun.mp3",
         name: "Весёлая музыка"
     },
     emotional_theme: {
-        file: "emotional_theme.mp3",
+        file: "emotional.mp3",
         name: "Эмоциональный момент"
+    },
+    ending_theme: {
+        file: "ending.mp3",
+        name: "Финальная тема"
+    },
+    sad_theme: {
+        file: "sad.mp3",
+        name: "Грустная мелодия"
+    }
+};
+
+/**
+ * Звуковые эффекты
+ */
+const SFX = {
+    click: {
+        file: "click.mp3",
+        description: "Клик по диалогу"
+    },
+    choice: {
+        file: "choice.mp3",
+        description: "Выбор варианта"
+    },
+    transition: {
+        file: "transition.mp3",
+        description: "Переход между сценами"
+    },
+    save: {
+        file: "save.mp3",
+        description: "Сохранение игры"
+    },
+    notification: {
+        file: "notification.mp3",
+        description: "Уведомление"
     }
 };

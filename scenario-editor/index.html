@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scenario Editor | Project Novel</title>
+    <meta name="description" content="Visual scenario editor for visual novels - edit branches, choices, and dialogue">
+    <link rel="stylesheet" href="css/editor.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Toolbar -->
+    <header class="toolbar">
+        <div class="toolbar-left">
+            <h1 class="logo">📖 Scenario Editor</h1>
+            <div class="toolbar-stats" id="stats">
+                <span class="stat">Узлов: <strong id="node-count">0</strong></span>
+                <span class="stat">Связей: <strong id="connection-count">0</strong></span>
+            </div>
+        </div>
+        <div class="toolbar-center">
+            <div class="zoom-controls">
+                <button class="tool-btn" id="zoom-out" title="Уменьшить">−</button>
+                <span class="zoom-level" id="zoom-level">100%</span>
+                <button class="tool-btn" id="zoom-in" title="Увеличить">+</button>
+                <button class="tool-btn" id="zoom-fit" title="Вписать всё">⊡</button>
+            </div>
+        </div>
+        <div class="toolbar-right">
+            <button class="btn btn-secondary" id="btn-import">
+                <span class="btn-icon">📥</span> Импорт
+            </button>
+            <button class="btn btn-primary" id="btn-export">
+                <span class="btn-icon">📤</span> Экспорт
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="editor-container">
+        <!-- Graph Canvas -->
+        <div class="graph-container" id="graph-container">
+            <svg class="connections-layer" id="connections-layer"></svg>
+            <div class="nodes-layer" id="nodes-layer"></div>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="empty-state">
+                <div class="empty-icon">🗺️</div>
+                <h2>Нет загруженного сценария</h2>
+                <p>Импортируйте script.js чтобы начать редактирование</p>
+                <button class="btn btn-primary btn-large" id="btn-import-empty">
+                    <span class="btn-icon">📥</span> Импортировать сценарий
+                </button>
+            </div>
+        </div>
+
+        <!-- Node Editor Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Редактор узла</h2>
+                <button class="sidebar-close" id="sidebar-close">×</button>
+            </div>
+            <div class="sidebar-content" id="sidebar-content">
+                <div class="sidebar-empty">
+                    <p>Выберите узел на графе для редактирования</p>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Import Modal -->
+    <div class="modal" id="import-modal">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📥 Импорт сценария</h2>
+                <button class="modal-close" data-modal="import-modal">×</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-hint">Вставьте содержимое файла <code>script.js</code> ниже:</p>
+                <textarea class="code-input" id="import-input" placeholder="const SCRIPT = [
+    {
+        label: 'start',
+        text: 'Привет!',
+        ...
+    }
+];"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal="import-modal">Отмена</button>
+                <button class="btn btn-primary" id="btn-import-confirm">Импортировать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div class="modal" id="export-modal">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>📤 Экспорт сценария</h2>
+                <button class="modal-close" data-modal="export-modal">×</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-hint">Скопируйте код ниже и вставьте в <code>script.js</code>:</p>
+                <textarea class="code-input" id="export-output" readonly></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-modal="export-modal">Закрыть</button>
+                <button class="btn btn-primary" id="btn-copy">📋 Копировать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="js/parser.js"></script>
+    <script src="js/graph.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/main.js"></script>
+</body>
+
+</html>

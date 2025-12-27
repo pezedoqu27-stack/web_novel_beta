@@ -92,11 +92,12 @@ body {
 
 /* ===== ГЛАВНОЕ МЕНЮ ===== */
 #main-menu {
-    background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-medium) 100%);
-    background-image:
-        radial-gradient(circle at 20% 80%, rgba(255, 107, 157, 0.15) 0%, transparent 50%),
-        radial-gradient(circle at 80% 20%, rgba(155, 89, 182, 0.15) 0%, transparent 50%),
-        linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-medium) 100%);
+    background:
+        linear-gradient(135deg, rgba(26, 26, 46, 0.7) 0%, rgba(22, 33, 62, 0.8) 100%),
+        url('../assets/backgrounds/main_back.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 .menu-container {
@@ -692,5 +693,186 @@ body {
         min-width: 200px;
         padding: 0.8rem 1.5rem;
         font-size: 1rem;
+    }
+}
+
+/* ===== АНИМАЦИИ ПЕРЕХОДОВ МЕЖДУ СЦЕНАМИ ===== */
+
+/* Fade (Затухание) */
+@keyframes sceneFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes sceneFadeOut {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+/* Dissolve (Растворение) */
+@keyframes sceneDissolve {
+    0% {
+        opacity: 1;
+        filter: blur(0);
+    }
+
+    50% {
+        opacity: 0.3;
+        filter: blur(5px);
+    }
+
+    100% {
+        opacity: 1;
+        filter: blur(0);
+    }
+}
+
+/* Slide Left (Слайд влево) */
+@keyframes sceneSlideLeft {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Slide Right (Слайд вправо) */
+@keyframes sceneSlideRight {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Flash (Вспышка) */
+@keyframes sceneFlash {
+    0% {
+        filter: brightness(1);
+    }
+
+    30% {
+        filter: brightness(3);
+    }
+
+    100% {
+        filter: brightness(1);
+    }
+}
+
+/* Классы для применения анимаций */
+.transition-fade {
+    animation: sceneFadeIn 0.5s ease-out;
+}
+
+.transition-dissolve {
+    animation: sceneDissolve 0.8s ease-in-out;
+}
+
+.transition-slide-left {
+    animation: sceneSlideLeft 0.4s ease-out;
+}
+
+.transition-slide-right {
+    animation: sceneSlideRight 0.4s ease-out;
+}
+
+.transition-flash {
+    animation: sceneFlash 0.3s ease-out;
+}
+
+/* Анимация фона при смене */
+#background-layer {
+    transition: opacity 0.5s ease-in-out;
+}
+
+#background-layer.changing {
+    opacity: 0;
+}
+
+/* Анимация персонажей при появлении */
+.character-sprite {
+    animation: characterAppear 0.4s ease-out;
+}
+
+@keyframes characterAppear {
+    from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Анимация диалогового окна */
+#dialogue-box {
+    animation: dialoguePulse 0.2s ease-out;
+}
+
+@keyframes dialoguePulse {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.01);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* Анимация выборов */
+.choice-btn {
+    animation: choiceAppear 0.3s ease-out backwards;
+}
+
+.choice-btn:nth-child(1) {
+    animation-delay: 0.1s;
+}
+
+.choice-btn:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.choice-btn:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+.choice-btn:nth-child(4) {
+    animation-delay: 0.4s;
+}
+
+@keyframes choiceAppear {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
 }

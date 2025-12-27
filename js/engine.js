@@ -20,6 +20,7 @@ class NovelEngine {
         this.isTyping = false;
         this.isAutoMode = false;
         this.isSkipMode = false;
+        this.isEnding = false;
         this.gameStarted = false;
         this.currentSpeaker = null;
 
@@ -28,6 +29,9 @@ class NovelEngine {
 
         // Лог диалогов текущей сессии
         this.dialogueLog = [];
+
+        // История сцен для кнопки "Назад"
+        this.sceneHistory = [];
 
         // Настройки
         this.settings = {
@@ -63,6 +67,36 @@ class NovelEngine {
         this.loadChoiceHistory();
         this.checkSaveExists();
         this.preloadAssets();
+        this.playMenuMusic();
+    }
+
+    /**
+     * Проигрывание музыки главного меню
+     */
+    playMenuMusic() {
+        if (this.elements.bgmPlayer && MUSIC.main_theme) {
+            this.elements.bgmPlayer.src = `assets/music/${MUSIC.main_theme.file}`;
+            this.elements.bgmPlayer.volume = this.settings.musicVolume;
+            this.elements.bgmPlayer.loop = true;
+
+            const playPromise = this.elements.bgmPlayer.play();
+            if (playPromise) {
+                playPromise.catch(() => {
+                    // Автовоспроизведение заблокировано — запустим по первому клику
+                    const startMusic = () => {
+                        this.elements.bgmPlayer.play();
+                        document.removeEventListener('click', startMusic);
+                        document.removeEventListener('keydown', startMusic);
+                    };
+                    document.addEventListener('click', startMusic, { once: true });
+                    document.addEventListener('keydown', startMusic, { once: true });
+                });
+            }
+
+            if (this.elements.musicName) {
+                this.elements.musicName.textContent = MUSIC.main_theme.name;
+            }
+        }
     }
 
     /**
@@ -96,12 +130,14 @@ class NovelEngine {
             choicesPanel: document.getElementById('choices-panel'),
 
             // UI кнопки
+            btnBack: document.getElementById('btn-back'),
             btnSave: document.getElementById('btn-save'),
             btnLoad: document.getElementById('btn-load'),
             btnLog: document.getElementById('btn-log'),
             btnAuto: document.getElementById('btn-auto'),
             btnSkip: document.getElementById('btn-skip'),
             btnFullscreen: document.getElementById('btn-fullscreen'),
+            btnGameSettings: document.getElementById('btn-game-settings'),
             btnMenu: document.getElementById('btn-menu'),
 
             // Музыка
@@ -133,7 +169,13 @@ class NovelEngine {
     bindEvents() {
         // Меню
         this.elements.btnNewGame?.addEventListener('click', () => this.startNewGame());
-        this.elements.btnContinue?.addEventListener('click', () => this.showSaveScreen('load'));
+        this.elements.btnContinue?.addEventListener('click', () => {
+            if (this.gameStarted) {
+                this.resumeGame();
+            } else {
+                this.showSaveScreen('load');
+            }
+        });
         this.elements.btnSettings?.addEventListener('click', () => this.showSettings());
         this.elements.btnGallery?.addEventListener('click', () => this.showGallery());
         this.elements.btnSettingsBack?.addEventListener('click', () => this.hideSettings());
@@ -143,12 +185,14 @@ class NovelEngine {
         document.addEventListener('keydown', (e) => this.handleKeyPress(e));
 
         // UI кнопки
+        this.elements.btnBack?.addEventListener('click', () => this.goBack());
         this.elements.btnSave?.addEventListener('click', () => this.showSaveScreen('save'));
         this.elements.btnLoad?.addEventListener('click', () => this.showSaveScreen('load'));
         this.elements.btnLog?.addEventListener('click', () => this.showLog());
         this.elements.btnAuto?.addEventListener('click', () => this.toggleAutoMode());
         this.elements.btnSkip?.addEventListener('click', () => this.toggleSkipMode());
         this.elements.btnFullscreen?.addEventListener('click', () => this.toggleFullscreen());
+        this.elements.btnGameSettings?.addEventListener('click', () => this.showSettings());
         this.elements.btnMenu?.addEventListener('click', () => this.returnToMenu());
 
         // Лог
@@ -230,6 +274,55 @@ class NovelEngine {
     }
 
     /**
+     * Воспроизвести звуковой эффект
+     */
+    playSFX(sfxId) {
+        if (typeof SFX === 'undefined' || !SFX[sfxId]) return;
+
+        const sfx = SFX[sfxId];
+        const audio = new Audio(`assets/sfx/${sfx.file}`);
+        audio.volume = this.settings.sfxVolume;
+        audio.play().catch(e => {
+            // Игнорируем ошибки воспроизведения (файл не найден и т.д.)
+            console.log(`SFX ${sfxId} не загружен: ${sfx.file}`);
+        });
+    }
+
+    /**
+     * Применить анимацию перехода
+     */
+    applyTransition(element, transitionType = 'fade') {
+        if (!element) return;
+
+        // Убираем предыдущие классы анимаций
+        element.classList.remove(
+            'transition-fade',
+            'transition-dissolve',
+            'transition-slide-left',
+            'transition-slide-right',
+            'transition-flash'
+        );
+
+        // Форсируем reflow для перезапуска анимации
+        void element.offsetWidth;
+
+        // Добавляем новый класс
+        const classMap = {
+            'fade': 'transition-fade',
+            'dissolve': 'transition-dissolve',
+            'slideLeft': 'transition-slide-left',
+            'slideRight': 'transition-slide-right',
+            'flash': 'transition-flash'
+        };
+
+        const className = classMap[transitionType] || 'transition-fade';
+        element.classList.add(className);
+
+        // Воспроизводим звук перехода
+        this.playSFX('transition');
+    }
+
+    /**
      * Переключение экранов
      */
     showScreen(screenId) {
@@ -261,6 +354,15 @@ class NovelEngine {
 
         const scene = SCRIPT[this.currentIndex];
 
+        // Сохраняем в историю (если не пустая сцена и есть текст)
+        if (scene.text && this.sceneHistory[this.sceneHistory.length - 1] !== this.currentIndex) {
+            this.sceneHistory.push(this.currentIndex);
+            // Ограничиваем размер истории
+            if (this.sceneHistory.length > 50) {
+                this.sceneHistory.shift();
+            }
+        }
+
         // Проверка на конец
         if (scene.goto === "END") {
             this.endGame();
@@ -285,9 +387,13 @@ class NovelEngine {
             this.currentLabel = scene.label;
         }
 
-        // Смена фона
+        // Смена фона с анимацией перехода
         if (scene.background) {
             this.changeBackground(scene.background);
+            // Применяем анимацию перехода если указана
+            if (scene.transition) {
+                this.applyTransition(this.elements.backgroundLayer, scene.transition);
+            }
         }
 
         // Смена музыки
@@ -295,8 +401,13 @@ class NovelEngine {
             this.changeMusic(scene.music);
         }
 
-        // Обновление персонажей
-        this.updateCharacters(scene.characters || [], scene.speaker);
+        // Обновление персонажей (только если явно указаны)
+        if (scene.characters !== undefined) {
+            this.updateCharacters(scene.characters, scene.speaker);
+        } else {
+            // Только обновляем подсветку говорящего для текущих персонажей
+            this.updateSpeakerHighlight(scene.speaker);
+        }
 
         // Отображение текста
         if (scene.speaker !== undefined) {
@@ -311,6 +422,9 @@ class NovelEngine {
                 // Если есть выборы, показать их
                 if (scene.choices && scene.choices.length > 0) {
                     this.showChoices(scene.choices);
+                } else if (scene.goto === "END") {
+                    // Для END не делаем авто-переход, ждём клика
+                    this.isEnding = true;
                 } else if (scene.goto) {
                     setTimeout(() => this.gotoLabel(scene.goto), 500);
                 }
@@ -339,6 +453,81 @@ class NovelEngine {
                 });
             }
         });
+    }
+
+    /**
+     * Возврат к предыдущей сцене
+     */
+    goBack() {
+        // Убираем текущую сцену из истории
+        this.sceneHistory.pop();
+
+        // Получаем предыдущий индекс
+        const previousIndex = this.sceneHistory[this.sceneHistory.length - 1];
+
+        if (previousIndex === undefined || previousIndex < 0) {
+            this.showNotification('Это начало игры');
+            return;
+        }
+
+        // Останавливаем текущие анимации
+        if (this.isTyping) {
+            this.finishTyping();
+        }
+        this.isAutoMode = false;
+        this.isSkipMode = false;
+
+        // Скрываем выборы
+        this.elements.choicesPanel.classList.remove('active');
+        this.elements.choicesPanel.innerHTML = '';
+
+        // Переходим к предыдущей сцене
+        this.currentIndex = previousIndex;
+        this.renderSceneImmediate();
+
+        this.showNotification('← Назад');
+    }
+
+    /**
+     * Мгновенный рендер сцены (без анимации текста)
+     */
+    renderSceneImmediate() {
+        const scene = SCRIPT[this.currentIndex];
+
+        // Обновление метки
+        if (scene.label) {
+            this.currentLabel = scene.label;
+        }
+
+        // Смена фона
+        if (scene.background) {
+            this.changeBackground(scene.background);
+        }
+
+        // Смена музыки
+        if (scene.music !== undefined) {
+            this.changeMusic(scene.music);
+        }
+
+        // Обновление персонажей (только если явно указаны)
+        if (scene.characters !== undefined) {
+            this.updateCharacters(scene.characters, scene.speaker);
+        } else {
+            this.updateSpeakerHighlight(scene.speaker);
+        }
+
+        // Спикер
+        if (scene.speaker !== undefined) {
+            this.setSpeaker(scene.speaker);
+        }
+
+        // Текст без анимации
+        if (scene.text) {
+            this.elements.dialogueText.textContent = scene.text;
+            this.currentFullText = scene.text;
+            this.isTyping = false;
+            this.elements.clickIndicator.style.display = 'inline';
+        }
     }
 
     /**
@@ -512,16 +701,6 @@ class NovelEngine {
      * Смена фона
      */
     changeBackground(bgId) {
-        if (bgId === 'black') {
-            this.elements.backgroundLayer.style.opacity = '0';
-            setTimeout(() => {
-                this.elements.backgroundLayer.style.backgroundImage = 'none';
-                this.elements.backgroundLayer.style.backgroundColor = '#000000';
-                this.elements.backgroundLayer.style.opacity = '1';
-            }, 300);
-            return;
-        }
-
         const bg = BACKGROUNDS[bgId];
         if (bg) {
             const path = `assets/backgrounds/${bg.file}`;
@@ -607,6 +786,43 @@ class NovelEngine {
                 };
 
                 slot.appendChild(img);
+            }
+        });
+    }
+
+    /**
+     * Обновление подсветки говорящего (без перезагрузки персонажей)
+     */
+    updateSpeakerHighlight(currentSpeaker) {
+        const slots = [this.elements.charLeft, this.elements.charCenter, this.elements.charRight];
+
+        // Определить ID говорящего персонажа
+        let speakerId = null;
+        if (currentSpeaker) {
+            speakerId = Object.keys(CHARACTERS).find(
+                id => CHARACTERS[id].name === currentSpeaker
+            );
+        }
+
+        slots.forEach(slot => {
+            const img = slot.querySelector('img');
+            if (img) {
+                // Убираем предыдущие классы
+                img.classList.remove('speaking', 'dimmed');
+
+                if (speakerId) {
+                    // Проверяем alt текст для определения персонажа
+                    const charName = img.alt;
+                    const imgCharId = Object.keys(CHARACTERS).find(
+                        id => CHARACTERS[id].name === charName
+                    );
+
+                    if (imgCharId === speakerId) {
+                        img.classList.add('speaking');
+                    } else {
+                        img.classList.add('dimmed');
+                    }
+                }
             }
         });
     }
@@ -737,6 +953,7 @@ class NovelEngine {
      * Выбор варианта
      */
     selectChoice(choice) {
+        this.playSFX('choice');
         this.elements.choicesPanel.classList.add('hidden');
 
         if (choice.goto) {
@@ -778,6 +995,13 @@ class NovelEngine {
     advance() {
         if (this.hasChoices()) return;
 
+        // Если это конец игры — завершаем
+        if (this.isEnding) {
+            this.isEnding = false;
+            this.endGame();
+            return;
+        }
+
         // Очистить таймер авто-режима
         if (this.autoTimeout) {
             clearTimeout(this.autoTimeout);
@@ -795,6 +1019,7 @@ class NovelEngine {
         if (this.isTyping) {
             this.finishTyping();
         } else if (!this.hasChoices()) {
+            this.playSFX('click');
             this.advance();
         }
     }
@@ -803,6 +1028,14 @@ class NovelEngine {
      * Обработка нажатия клавиш
      */
     handleKeyPress(e) {
+        // ESC в меню — вернуться в игру если она запущена
+        if (e.code === 'Escape' && this.elements.mainMenu?.classList.contains('active')) {
+            if (this.gameStarted) {
+                this.resumeGame();
+            }
+            return;
+        }
+
         if (!this.gameStarted) return;
 
         // Закрыть оверлеи
@@ -813,6 +1046,10 @@ class NovelEngine {
             }
             if (this.elements.saveScreen?.classList.contains('active')) {
                 this.hideSaveScreen();
+                return;
+            }
+            if (this.elements.settingsScreen?.classList.contains('active')) {
+                this.hideSettings();
                 return;
             }
             this.returnToMenu();
@@ -840,6 +1077,9 @@ class NovelEngine {
                 break;
             case 'KeyF':
                 this.toggleFullscreen();
+                break;
+            case 'KeyB':
+                this.goBack();
                 break;
         }
     }
@@ -1016,7 +1256,6 @@ class NovelEngine {
         this.isSkipMode = false;
         this.elements.btnAuto?.classList.remove('active');
         this.elements.btnSkip?.classList.remove('active');
-        this.elements.bgmPlayer?.pause();
 
         // Очистить таймеры
         if (this.autoTimeout) {
@@ -1029,6 +1268,25 @@ class NovelEngine {
         }
 
         this.showScreen('main-menu');
+
+        // Запускаем музыку меню
+        this.playMenuMusic();
+    }
+
+    /**
+     * Продолжить игру (вернуться из меню)
+     */
+    resumeGame() {
+        if (!this.gameStarted) return;
+
+        this.showScreen('game-screen');
+
+        // Возобновляем музыку если была
+        if (this.elements.bgmPlayer && this.elements.bgmPlayer.src) {
+            this.elements.bgmPlayer.play().catch(() => { });
+        }
+
+        this.showNotification('Игра продолжается');
     }
 
     /**
