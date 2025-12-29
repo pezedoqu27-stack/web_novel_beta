@@ -50,6 +50,13 @@ class NovelEngine {
         this.currentFullText = '';
         this.autoTimeout = null;
 
+        // Состояние карты и квеста с тапком
+        this.isMapOpen = false;
+        this.slipperLocation = null; // Локация где спрятан тапок
+        this.visitedLocations = new Set(); // Посещённые локации
+        this.hasFoundSlipper = false; // Нашёл ли игрок тапок
+        this.mapReturnScene = null; // Сцена для возврата после карты
+
         // DOM элементы
         this.elements = {};
 
@@ -68,6 +75,7 @@ class NovelEngine {
         this.checkSaveExists();
         this.preloadAssets();
         this.playMenuMusic();
+        this.initMapHandlers();
     }
 
     /**
@@ -110,6 +118,8 @@ class NovelEngine {
             settingsScreen: document.getElementById('settings-screen'),
             logScreen: document.getElementById('log-screen'),
             saveScreen: document.getElementById('save-screen'),
+            galleryScreen: document.getElementById('gallery-screen'),
+            creditsScreen: document.getElementById('credits-screen'),
 
             // Кнопки меню
             btnNewGame: document.getElementById('btn-new-game'),
@@ -433,6 +443,18 @@ class NovelEngine {
 
         // Предзагрузка следующих сцен
         this.preloadNextScenes();
+
+        // Обработка специальных действий
+        if (scene.action === 'startSlipperQuest') {
+            this.startSlipperQuest();
+        }
+
+        // Показ карты если указано
+        if (scene.showMap) {
+            setTimeout(() => {
+                this.showMap(scene.showMap);
+            }, 1500);
+        }
     }
 
     /**
@@ -1016,6 +1038,9 @@ class NovelEngine {
      * Обработка клика
      */
     handleClick() {
+        // Игнорируем клики когда открыта карта
+        if (this.isMapOpen) return;
+
         if (this.isTyping) {
             this.finishTyping();
         } else if (!this.hasChoices()) {
@@ -1245,7 +1270,162 @@ class NovelEngine {
      * Показать галерею
      */
     showGallery() {
-        this.showNotification('Галерея будет доступна в будущих обновлениях');
+        this.showScreen('gallery-screen');
+        this.populateGallery();
+        this.initGalleryHandlers();
+    }
+
+    /**
+     * Скрыть галерею
+     */
+    hideGallery() {
+        this.showScreen('main-menu');
+    }
+
+    /**
+     * Заполнить галерею персонажами и артами
+     */
+    populateGallery() {
+        // Заполнить персонажей
+        const charactersGrid = document.getElementById('characters-grid');
+        if (charactersGrid) {
+            charactersGrid.innerHTML = '';
+
+            for (const [charId, charData] of Object.entries(CHARACTERS)) {
+                // Для каждого спрайта персонажа
+                charData.sprites.forEach(sprite => {
+                    const card = document.createElement('div');
+                    card.className = 'gallery-card';
+                    card.innerHTML = `
+                        <img src="${charData.basePath}${sprite}.png" alt="${charData.name}" onerror="this.style.display='none'">
+                        <h4>${charData.name}</h4>
+                        <p>${this.getSpriteDescription(sprite)}</p>
+                    `;
+                    card.addEventListener('click', () => {
+                        this.showGalleryModal(
+                            `${charData.basePath}${sprite}.png`,
+                            `${charData.name} — ${this.getSpriteDescription(sprite)}`,
+                            charData.description
+                        );
+                    });
+                    charactersGrid.appendChild(card);
+                });
+            }
+        }
+
+        // Заполнить арты (фоны)
+        const artsGrid = document.getElementById('arts-grid');
+        if (artsGrid) {
+            artsGrid.innerHTML = '';
+
+            for (const [bgId, bgData] of Object.entries(BACKGROUNDS)) {
+                const card = document.createElement('div');
+                card.className = 'gallery-card';
+                card.innerHTML = `
+                    <img src="assets/backgrounds/${bgData.file}" alt="${bgData.description}" onerror="this.style.display='none'">
+                    <h4>${bgData.description}</h4>
+                    <p>Фон</p>
+                `;
+                card.addEventListener('click', () => {
+                    this.showGalleryModal(
+                        `assets/backgrounds/${bgData.file}`,
+                        bgData.description,
+                        `Локация: ${bgId}`
+                    );
+                });
+                artsGrid.appendChild(card);
+            }
+        }
+    }
+
+    /**
+     * Получить описание спрайта
+     */
+    getSpriteDescription(sprite) {
+        const descriptions = {
+            'neutral': 'Нейтральная',
+            'happy': 'Радость',
+            'sad': 'Грусть',
+            'sad2': 'Грусть 2',
+            'angry': 'Злость',
+            'thinking': 'Задумчивость',
+            'aggressive': 'Агрессия',
+            'surprised': 'Удивление',
+            'embarrassed': 'Смущение',
+            'laughing': 'Смех'
+        };
+        return descriptions[sprite] || sprite;
+    }
+
+    /**
+     * Показать модальное окно галереи
+     */
+    showGalleryModal(imageSrc, title, description) {
+        const modal = document.getElementById('gallery-modal');
+        const modalImage = document.getElementById('modal-image');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDescription = document.getElementById('modal-description');
+
+        if (modal && modalImage && modalTitle && modalDescription) {
+            modalImage.src = imageSrc;
+            modalTitle.textContent = title;
+            modalDescription.textContent = description;
+            modal.classList.remove('hidden');
+        }
+    }
+
+    /**
+     * Скрыть модальное окно галереи
+     */
+    hideGalleryModal() {
+        const modal = document.getElementById('gallery-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+    }
+
+    /**
+     * Инициализация обработчиков галереи
+     */
+    initGalleryHandlers() {
+        // Кнопка назад
+        const btnBack = document.getElementById('btn-gallery-back');
+        if (btnBack) {
+            btnBack.onclick = () => this.hideGallery();
+        }
+
+        // Вкладки
+        const tabs = document.querySelectorAll('.gallery-tab');
+        tabs.forEach(tab => {
+            tab.onclick = () => {
+                // Убрать active со всех вкладок
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+
+                // Переключить контент
+                const tabId = tab.dataset.tab;
+                document.querySelectorAll('.gallery-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(`gallery-${tabId}`)?.classList.add('active');
+            };
+        });
+
+        // Закрытие модального окна
+        const modalClose = document.getElementById('modal-close');
+        if (modalClose) {
+            modalClose.onclick = () => this.hideGalleryModal();
+        }
+
+        // Закрытие по клику на фон
+        const modal = document.getElementById('gallery-modal');
+        if (modal) {
+            modal.onclick = (e) => {
+                if (e.target === modal) {
+                    this.hideGalleryModal();
+                }
+            };
+        }
     }
 
     /**
@@ -1290,7 +1470,7 @@ class NovelEngine {
     }
 
     /**
-     * Конец игры
+     * Конец игры — показать титры
      */
     endGame() {
         this.elements.speakerName.textContent = '';
@@ -1299,8 +1479,415 @@ class NovelEngine {
         this.elements.choicesPanel.classList.add('hidden');
 
         setTimeout(() => {
-            this.returnToMenu();
-        }, 4000);
+            this.showCredits();
+        }, 2000);
+    }
+
+    /**
+     * Показать титры
+     */
+    showCredits() {
+        this.showScreen('credits-screen');
+        this.creditsCanSkip = false;
+        this.creditsFinished = false;
+
+        // Включить музыку титров
+        if (this.elements.bgmPlayer && MUSIC.ending_theme) {
+            this.elements.bgmPlayer.src = `assets/music/${MUSIC.ending_theme.file}`;
+            this.elements.bgmPlayer.volume = this.settings.musicVolume;
+            this.elements.bgmPlayer.play().catch(() => { });
+        }
+
+        // Заполнить титры
+        this.populateCredits();
+
+        // Запустить слайдшоу фонов
+        this.startCreditsBackgrounds();
+
+        // Запустить анимацию титров
+        this.animateCredits();
+
+        // Обработчик пропуска
+        const skipBtn = document.getElementById('credits-skip');
+        const creditsScreen = document.getElementById('credits-screen');
+
+        const skipHandler = () => {
+            if (this.creditsCanSkip) {
+                this.endCredits();
+            }
+        };
+
+        skipBtn?.addEventListener('click', skipHandler);
+        creditsScreen?.addEventListener('click', skipHandler);
+    }
+
+    /**
+     * Заполнить титры персонажами
+     */
+    populateCredits() {
+        const creditsContent = document.getElementById('credits-content');
+        if (!creditsContent) return;
+
+        // Данные для титров
+        const creditsData = [
+            {
+                name: 'Даша Волга',
+                role: 'Главная героиня',
+                description: 'Лидер клуба. Не сдалась, когда все потеряли надежду, и повела подруг на спасение Кати.',
+                sprite: 'assets/characters/dasha/happy.png'
+            },
+            {
+                name: 'Вероника',
+                role: 'Хранительница тайны',
+                description: 'Владелица того самого шкафа бабушки. Раскрыла секреты временного портала.',
+                sprite: 'assets/characters/veronika/thinking.png'
+            },
+            {
+                name: 'Катя',
+                role: 'Пропавшая подруга',
+                description: 'Белка, которая первой попала в прошлое. Две недели ждала подруг и не теряла веру.',
+                sprite: 'assets/characters/katya/happy.png'
+            },
+            {
+                name: 'Диана',
+                role: 'Голос разума',
+                description: 'Экономист ВШЭ с крепкими нервами. Поддерживала команду в трудные моменты.',
+                sprite: 'assets/characters/diana/neutral.png'
+            },
+            {
+                name: 'Полина',
+                role: 'Мозг операции',
+                description: 'Математик и аналитик. Рассчитывала вероятности и объяснила временную дилатацию.',
+                sprite: 'assets/characters/polina/thinking.png'
+            },
+            {
+                name: 'Лиза',
+                role: 'Английская поддержка',
+                description: 'Мама Василисы и учитель английского. Friendship is magic — её девиз.',
+                sprite: 'assets/characters/liza/happy.png'
+            },
+            {
+                name: 'Пахом',
+                role: 'Легендарный NPC',
+                description: 'Местный бомж с заминированным тапком. Без него шкаф бы не нашли!',
+                sprite: 'assets/characters/pahom/neutral.png'
+            }
+        ];
+
+        let html = '<div class="credits-section-title">Клуб одиноких сердец</div>';
+        html += '<div class="credits-divider"></div>';
+
+        creditsData.forEach((char, index) => {
+            html += `
+                <div class="credits-character" data-index="${index}">
+                    <img src="${char.sprite}" alt="${char.name}" onerror="this.style.display='none'">
+                    <h3>${char.name}</h3>
+                    <p class="credits-role">${char.role}</p>
+                    <p class="credits-description">${char.description}</p>
+                </div>
+            `;
+        });
+
+        // Фраза Даши
+        html += `
+            <div class="credits-divider" data-index="${creditsData.length}"></div>
+            <div class="credits-character" data-index="${creditsData.length + 1}">
+                <h3>Слово Даше:</h3>
+                <p class="credits-description" style="font-style: italic; max-width: 500px;">
+                    «Рада, что мы все собрались спустя столько лет. Хоть время и раскидало нас по всей России — всем спасибо, всех люблю! 💖»
+                </p>
+            </div>
+        `;
+
+        creditsContent.innerHTML = html;
+    }
+
+    /**
+     * Запустить слайдшоу фонов
+     */
+    startCreditsBackgrounds() {
+        const bg = document.getElementById('credits-bg');
+        if (!bg) return;
+
+        // Фильтруем фоны — исключаем black.png
+        const backgrounds = Object.values(BACKGROUNDS)
+            .filter(b => !b.file.includes('black'))
+            .map(b => `assets/backgrounds/${b.file}`);
+
+        let currentBg = 0;
+
+        // Первый фон
+        bg.style.backgroundImage = `url(${backgrounds[0]})`;
+        bg.style.opacity = '0.5';
+
+        // Смена фонов каждые 6 секунд с медленным затуханием
+        this.creditsBackgroundInterval = setInterval(() => {
+            currentBg = (currentBg + 1) % backgrounds.length;
+
+            // Медленное затухание
+            bg.style.transition = 'opacity 2s ease-in-out';
+            bg.style.opacity = '0';
+
+            setTimeout(() => {
+                bg.style.backgroundImage = `url(${backgrounds[currentBg]})`;
+                bg.style.opacity = '0.5';
+            }, 2000);
+        }, 6000);
+    }
+
+    /**
+     * Анимация титров — показывать по очереди, по одному
+     */
+    animateCredits() {
+        const elements = document.querySelectorAll('.credits-character, .credits-divider, .credits-section-title');
+        let currentIndex = 0;
+
+        const showNext = () => {
+            // Скрыть предыдущий элемент (кроме заголовка и разделителей)
+            if (currentIndex > 0) {
+                const prevElement = elements[currentIndex - 1];
+                if (prevElement.classList.contains('credits-character')) {
+                    prevElement.classList.remove('visible');
+                    prevElement.classList.add('fading-out');
+                }
+            }
+
+            if (currentIndex < elements.length) {
+                const element = elements[currentIndex];
+                element.classList.add('visible');
+                element.classList.remove('fading-out');
+                currentIndex++;
+                this.creditsTimeout = setTimeout(showNext, 4000);
+            } else {
+                // Все персонажи показаны — разрешить пропуск
+                this.creditsCanSkip = true;
+                document.getElementById('credits-skip')?.classList.remove('hidden');
+
+                // Через 3 секунды показать финальную надпись
+                this.creditsTimeout = setTimeout(() => {
+                    this.showFinalCredits();
+                }, 3000);
+            }
+        };
+
+        // Начать через 1 секунду
+        this.creditsTimeout = setTimeout(showNext, 1000);
+    }
+
+    /**
+     * Показать финальную надпись
+     */
+    showFinalCredits() {
+        const creditsContent = document.getElementById('credits-content');
+        const finalDiv = document.getElementById('credits-final');
+
+        if (creditsContent) {
+            creditsContent.style.opacity = '0';
+            creditsContent.style.transition = 'opacity 2s ease';
+        }
+
+        setTimeout(() => {
+            if (finalDiv) {
+                finalDiv.classList.remove('hidden');
+                finalDiv.classList.add('visible');
+            }
+            this.creditsFinished = true;
+        }, 2000);
+    }
+
+    /**
+     * Завершить титры
+     */
+    endCredits() {
+        // Остановить интервалы
+        if (this.creditsBackgroundInterval) {
+            clearInterval(this.creditsBackgroundInterval);
+            this.creditsBackgroundInterval = null;
+        }
+        if (this.creditsTimeout) {
+            clearTimeout(this.creditsTimeout);
+            this.creditsTimeout = null;
+        }
+
+        // Сбросить состояние
+        const creditsContent = document.getElementById('credits-content');
+        const finalDiv = document.getElementById('credits-final');
+        const skipBtn = document.getElementById('credits-skip');
+
+        if (creditsContent) creditsContent.style.opacity = '1';
+        if (finalDiv) {
+            finalDiv.classList.add('hidden');
+            finalDiv.classList.remove('visible');
+        }
+        if (skipBtn) skipBtn.classList.add('hidden');
+
+        // Очистить классы visible
+        document.querySelectorAll('.credits-character, .credits-divider, .credits-section-title').forEach(el => {
+            el.classList.remove('visible');
+        });
+
+        // Вернуться в меню
+        this.returnToMenu();
+    }
+
+    // ===== ИНТЕРАКТИВНАЯ КАРТА =====
+
+    /**
+     * Начать квест с поиском тапка
+     */
+    startSlipperQuest() {
+        // Случайно выбираем локацию для тапка
+        const locations = ['class', 'school', 'park', 'library', 'basement'];
+        this.slipperLocation = locations[Math.floor(Math.random() * locations.length)];
+        this.visitedLocations.clear();
+        this.hasFoundSlipper = false;
+        console.log('Тапок спрятан в:', this.slipperLocation);
+    }
+
+    /**
+     * Показать карту
+     */
+    showMap(returnScene = null) {
+        this.isMapOpen = true;
+        this.mapReturnScene = returnScene;
+
+        // Сохраняем текущий фон
+        this.savedBackground = this.elements.backgroundLayer.style.backgroundImage;
+
+        // Показываем фон карты
+        this.changeBackground('map');
+
+        // Скрываем персонажей
+        this.elements.charLeft.style.opacity = '0';
+        this.elements.charCenter.style.opacity = '0';
+        this.elements.charRight.style.opacity = '0';
+
+        const mapPanel = document.getElementById('map-panel');
+        if (mapPanel) {
+            mapPanel.classList.remove('hidden');
+
+            // Обновляем состояние локаций
+            const locationBtns = mapPanel.querySelectorAll('.map-location');
+            locationBtns.forEach(btn => {
+                const loc = btn.dataset.location;
+                btn.classList.remove('visited', 'found');
+
+                if (this.visitedLocations.has(loc)) {
+                    btn.classList.add('visited');
+                }
+                if (this.hasFoundSlipper && loc === this.slipperLocation) {
+                    btn.classList.add('found');
+                }
+            });
+        }
+
+        // Скрываем диалоговое окно
+        if (this.elements.dialogueBox) {
+            this.elements.dialogueBox.style.opacity = '0';
+        }
+    }
+
+    /**
+     * Скрыть карту
+     */
+    hideMap() {
+        this.isMapOpen = false;
+
+        const mapPanel = document.getElementById('map-panel');
+        if (mapPanel) {
+            mapPanel.classList.add('hidden');
+        }
+
+        // Возвращаем персонажей
+        this.elements.charLeft.style.opacity = '1';
+        this.elements.charCenter.style.opacity = '1';
+        this.elements.charRight.style.opacity = '1';
+
+        // Возвращаем диалоговое окно
+        if (this.elements.dialogueBox) {
+            this.elements.dialogueBox.style.opacity = '1';
+        }
+    }
+
+    /**
+     * Обработка клика по локации на карте
+     */
+    handleMapClick(locationId, bgId) {
+        this.visitedLocations.add(locationId);
+
+        // Проверяем, нашли ли тапок
+        if (locationId === this.slipperLocation && !this.hasFoundSlipper) {
+            this.hasFoundSlipper = true;
+
+            // Сохраняем returnScene до hideMap
+            const returnScene = this.mapReturnScene;
+
+            this.hideMap();
+
+            // Меняем фон на локацию где найден тапок
+            this.changeBackground(bgId);
+
+            this.showNotification('🥿 Вы нашли тапок Пахома!');
+
+            // Сбрасываем состояние карты
+            this.isMapOpen = false;
+            this.mapReturnScene = null;
+
+            // Переходим к сцене с найденным тапком с увеличенной задержкой
+            setTimeout(() => {
+                if (returnScene) {
+                    this.gotoLabel(returnScene + '_found');
+                }
+            }, 2000);
+        } else {
+
+            // Не нашли тапок — показываем уведомление, карта остаётся
+            const messages = [
+                'Здесь ничего нет... 🔍',
+                'Тапка тут нет! 👀',
+                'Пусто... 🤔',
+                'Не здесь! 🚫'
+            ];
+            const msg = messages[Math.floor(Math.random() * messages.length)];
+            this.showNotification(msg);
+
+            // Обновляем визуал кнопки как посещённой
+            const mapPanel = document.getElementById('map-panel');
+            const btn = mapPanel?.querySelector(`[data-location="${locationId}"]`);
+            if (btn) {
+                btn.classList.add('visited');
+            }
+        }
+    }
+
+    /**
+     * Инициализация обработчиков карты
+     */
+    initMapHandlers() {
+        const mapPanel = document.getElementById('map-panel');
+        if (!mapPanel) return;
+
+        // Обработчики для локаций
+        const locationBtns = mapPanel.querySelectorAll('.map-location');
+        locationBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const loc = btn.dataset.location;
+                const bg = btn.dataset.bg;
+                this.handleMapClick(loc, bg);
+            });
+        });
+
+        // Кнопка выхода
+        const exitBtn = document.getElementById('btn-exit-map');
+        if (exitBtn) {
+            exitBtn.addEventListener('click', () => {
+                this.hideMap();
+                // Возврат к сцене
+                if (this.mapReturnScene) {
+                    this.gotoLabel(this.mapReturnScene);
+                }
+            });
+        }
     }
 }
 

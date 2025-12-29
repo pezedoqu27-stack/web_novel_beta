@@ -305,6 +305,11 @@ body {
     z-index: 100;
 }
 
+/* Глобальный класс для скрытия элементов */
+.hidden {
+    display: none !important;
+}
+
 #choices-panel.hidden {
     display: none;
 }
@@ -875,4 +880,497 @@ body {
         opacity: 1;
         transform: translateY(0);
     }
+}
+
+/* ===== ИНТЕРАКТИВНАЯ КАРТА ===== */
+#map-panel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 30px;
+    backdrop-filter: blur(15px);
+    z-index: 100;
+    max-width: 90vw;
+    animation: fadeInUp 0.4s ease-out;
+}
+
+.map-title {
+    text-align: center;
+    font-size: 1.8rem;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.map-hint {
+    text-align: center;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+}
+
+.map-locations {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.map-location {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 15px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid transparent;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    min-height: 100px;
+}
+
+.map-location:hover {
+    background: rgba(255, 107, 157, 0.2);
+    border-color: var(--primary);
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(255, 107, 157, 0.3);
+}
+
+.map-location:active {
+    transform: translateY(-2px);
+}
+
+.map-location.visited {
+    opacity: 0.5;
+    background: rgba(100, 100, 100, 0.2);
+}
+
+.map-location.visited::after {
+    content: "✓";
+    position: absolute;
+    top: 5px;
+    right: 10px;
+    font-size: 0.8rem;
+    color: var(--success);
+}
+
+.map-location.found {
+    border-color: var(--success);
+    background: rgba(46, 204, 113, 0.2);
+}
+
+.location-icon {
+    font-size: 2rem;
+    margin-bottom: 8px;
+}
+
+.location-name {
+    font-size: 0.9rem;
+    color: var(--text-light);
+    text-align: center;
+}
+
+#btn-exit-map {
+    width: 100%;
+    margin-top: 10px;
+}
+
+/* Адаптивность карты */
+@media (max-width: 600px) {
+    .map-locations {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .map-location {
+        padding: 15px 10px;
+        min-height: 80px;
+    }
+
+    .location-icon {
+        font-size: 1.5rem;
+    }
+}
+
+/* ===== ГАЛЕРЕЯ ===== */
+.gallery-container {
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 30px;
+    backdrop-filter: blur(15px);
+    max-width: 90vw;
+    max-height: 85vh;
+    overflow-y: auto;
+    animation: fadeInUp 0.4s ease-out;
+}
+
+.gallery-container h2 {
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Вкладки галереи */
+.gallery-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.gallery-tab {
+    padding: 12px 30px;
+    font-size: 1rem;
+    font-family: var(--font-main);
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid transparent;
+    border-radius: 25px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.gallery-tab:hover {
+    background: rgba(255, 107, 157, 0.2);
+    border-color: var(--primary);
+    color: var(--text-light);
+}
+
+.gallery-tab.active {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: white;
+    border-color: transparent;
+}
+
+/* Контент галереи */
+.gallery-content {
+    display: none;
+}
+
+.gallery-content.active {
+    display: block;
+}
+
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+    max-height: 50vh;
+    overflow-y: auto;
+    padding: 10px;
+}
+
+/* Карточка персонажа/арта */
+.gallery-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid transparent;
+    border-radius: 15px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.gallery-card:hover {
+    background: rgba(255, 107, 157, 0.2);
+    border-color: var(--primary);
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(255, 107, 157, 0.3);
+}
+
+.gallery-card img {
+    width: 100%;
+    height: 200px;
+    object-fit: contain;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.gallery-card h4 {
+    font-size: 1rem;
+    margin-bottom: 5px;
+    color: var(--text-light);
+}
+
+.gallery-card p {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+}
+
+/* Модальное окно галереи */
+.gallery-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.gallery-modal .modal-content {
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 90vw;
+    max-height: 90vh;
+    text-align: center;
+    animation: fadeInUp 0.3s ease-out;
+}
+
+.gallery-modal img {
+    max-width: 100%;
+    max-height: 60vh;
+    object-fit: contain;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.modal-info h3 {
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.modal-info p {
+    color: var(--text-dim);
+    margin-bottom: 20px;
+}
+
+/* Адаптивность галереи */
+@media (max-width: 768px) {
+    .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .gallery-tabs {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .gallery-tab {
+        width: 80%;
+    }
+}
+
+/* ===== ЭКРАН ТИТРОВ ===== */
+#credits-screen {
+    background: #000;
+    overflow: hidden;
+}
+
+.credits-background {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 120%;
+    height: 120%;
+    background-size: cover;
+    background-position: center;
+    opacity: 0.4;
+    transition: background-image 2s ease-in-out, opacity 1s ease;
+    animation: creditsBackgroundMove 20s ease-in-out infinite alternate;
+}
+
+@keyframes creditsBackgroundMove {
+    0% {
+        transform: scale(1.02) translateX(-1%) translateY(-1%);
+    }
+
+    50% {
+        transform: scale(1.05) translateX(1%) translateY(1%);
+    }
+
+    100% {
+        transform: scale(1.02) translateX(-1%) translateY(1%);
+    }
+}
+
+.credits-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+.credits-scroll {
+    text-align: center;
+    max-width: 800px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 50px 20px;
+    transition: opacity 2s ease;
+}
+
+/* Карточка персонажа в титрах */
+.credits-character {
+    opacity: 0;
+    transform: translateY(50px);
+    transition: all 1s ease-out;
+    margin-bottom: 60px;
+}
+
+.credits-character.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.credits-character.fading-out {
+    opacity: 0;
+    transform: translateY(-30px);
+}
+
+.credits-character img {
+    width: 250px;
+    height: 350px;
+    object-fit: contain;
+    border-radius: 15px;
+    margin-bottom: 20px;
+    filter: drop-shadow(0 0 30px rgba(255, 107, 157, 0.6));
+}
+
+.credits-character h3 {
+    font-size: 1.8rem;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.credits-character .credits-role {
+    font-size: 1rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    font-style: italic;
+}
+
+.credits-character .credits-description {
+    font-size: 0.9rem;
+    color: var(--text-light);
+    max-width: 400px;
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+/* Подсказка пропуска */
+.credits-skip {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--text-dim);
+    font-size: 1rem;
+    z-index: 100;
+    animation: creditsPulse 2s ease-in-out infinite;
+    cursor: pointer;
+    padding: 15px 30px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 30px;
+    transition: all 0.3s ease;
+}
+
+.credits-skip:hover {
+    background: rgba(255, 107, 157, 0.3);
+    color: var(--text-light);
+}
+
+@keyframes creditsPulse {
+
+    0%,
+    100% {
+        opacity: 0.7;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+/* Финальная надпись */
+.credits-final {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 2s ease-in-out;
+}
+
+.credits-final.visible {
+    opacity: 1;
+}
+
+.credits-final h1 {
+    font-size: 3rem;
+    background: linear-gradient(135deg, var(--primary), var(--secondary), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: 0 0 50px rgba(255, 107, 157, 0.5);
+    animation: creditsGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes creditsGlow {
+    0% {
+        filter: drop-shadow(0 0 20px rgba(255, 107, 157, 0.5));
+    }
+
+    100% {
+        filter: drop-shadow(0 0 40px rgba(155, 89, 182, 0.8));
+    }
+}
+
+/* Разделитель в титрах */
+.credits-divider {
+    width: 100px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    margin: 40px auto;
+    opacity: 0;
+    transition: opacity 1s ease;
+}
+
+.credits-divider.visible {
+    opacity: 1;
+}
+
+/* Заголовок секции */
+.credits-section-title {
+    font-size: 1.2rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    margin-bottom: 30px;
+    opacity: 0;
+    transition: opacity 1s ease;
+}
+
+.credits-section-title.visible {
+    opacity: 1;
 }

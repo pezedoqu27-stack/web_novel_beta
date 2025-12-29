@@ -48,6 +48,40 @@
         <!-- Панель выборов -->
         <div id="choices-panel" class="hidden"></div>
 
+        <!-- Интерактивная карта -->
+        <div id="map-panel" class="hidden">
+            <h2 class="map-title">🗺️ Карта Местности</h2>
+            <p class="map-hint">Выберите локацию для поиска тапка</p>
+            <div class="map-locations">
+                <button class="map-location" data-location="class" data-bg="class_day">
+                    <span class="location-icon">🏫</span>
+                    <span class="location-name">Класс</span>
+                </button>
+                <button class="map-location" data-location="school" data-bg="school">
+                    <span class="location-icon">🏫</span>
+                    <span class="location-name">Школа (улица)</span>
+                </button>
+                <button class="map-location" data-location="garazh" data-bg="garazh_day">
+                    <span class="location-icon">🔧</span>
+                    <span class="location-name">Гаражи</span>
+                </button>
+                <button class="map-location" data-location="park" data-bg="park">
+                    <span class="location-icon">🌳</span>
+                    <span class="location-name">Парк</span>
+                </button>
+                <button class="map-location" data-location="library" data-bg="library">
+                    <span class="location-icon">📚</span>
+                    <span class="location-name">Библиотека</span>
+                </button>
+                <button class="map-location" data-location="basement" data-bg="basement">
+                    <span class="location-icon">🚪</span>
+                    <span class="location-name">Подвал школы</span>
+                </button>
+            </div>
+            <button id="btn-exit-map" class="menu-btn">Вернуться</button>
+        </div>
+
+
         <!-- UI кнопки -->
         <div id="game-ui">
             <button id="btn-back" class="ui-btn" title="Назад (B)">⬅</button>
@@ -110,6 +144,66 @@
             <h2>Сохранения</h2>
             <div id="save-slots"></div>
             <button id="btn-save-back" class="menu-btn">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Экран галереи -->
+    <div id="gallery-screen" class="screen">
+        <div class="gallery-container">
+            <h2>🖼️ Галерея</h2>
+
+            <!-- Вкладки -->
+            <div class="gallery-tabs">
+                <button class="gallery-tab active" data-tab="characters">👥 Персонажи</button>
+                <button class="gallery-tab" data-tab="arts">🎨 Арты</button>
+            </div>
+
+            <!-- Контент вкладки Персонажи -->
+            <div id="gallery-characters" class="gallery-content active">
+                <div class="gallery-grid" id="characters-grid"></div>
+            </div>
+
+            <!-- Контент вкладки Арты -->
+            <div id="gallery-arts" class="gallery-content">
+                <div class="gallery-grid" id="arts-grid"></div>
+            </div>
+
+            <button id="btn-gallery-back" class="menu-btn">Назад</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно просмотра изображения -->
+    <div id="gallery-modal" class="gallery-modal hidden">
+        <div class="modal-content">
+            <img id="modal-image" src="" alt="">
+            <div class="modal-info">
+                <h3 id="modal-title"></h3>
+                <p id="modal-description"></p>
+            </div>
+            <button id="modal-close" class="menu-btn">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Экран титров -->
+    <div id="credits-screen" class="screen">
+        <!-- Движущийся фон -->
+        <div id="credits-bg" class="credits-background"></div>
+
+        <!-- Контейнер титров -->
+        <div class="credits-container">
+            <div id="credits-content" class="credits-scroll">
+                <!-- Титры будут добавлены через JS -->
+            </div>
+        </div>
+
+        <!-- Подсказка для пропуска -->
+        <div id="credits-skip" class="credits-skip hidden">
+            Нажмите, чтобы пропустить ▶
+        </div>
+
+        <!-- Финальная надпись -->
+        <div id="credits-final" class="credits-final hidden">
+            <h1>The game was made by an Uzbek Production :)</h1>
         </div>
     </div>
 

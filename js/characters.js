@@ -71,6 +71,14 @@ const CHARACTERS = {
         description: "Экономист и графический дизайнер, любит Фигму и Stray Kids",
         sprites: ["angry", "happy", "neutral", "sad", "sad2"],
         basePath: "assets/characters/dasha/"
+    },
+
+    pakhom: {
+        name: "Пахом",
+        color: "#8B4513", // Коричневый - бомж
+        description: "Местный бомж, тусуется у гаражей, одержим заминированным тапком",
+        sprites: ["neutral", "aggressive"],
+        basePath: "assets/characters/pahom/"
     }
 };
 
