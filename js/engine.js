@@ -15,17 +15,17 @@
 class NovelEngine {
     constructor() {
         // Состояние игры
-        this.currentIndex = 0;
-        this.currentLabel = null;
-        this.isTyping = false;
-        this.isAutoMode = false;
-        this.isSkipMode = false;
-        this.isEnding = false;
-        this.gameStarted = false;
-        this.currentSpeaker = null;
+        this.currentIndex = 0;      // Текущий индекс строки в сцене
+        this.currentLabel = null;   // Текущая активная метка (сцена)
+        this.isTyping = false;      // Флаг анимации печати текста
+        this.isAutoMode = false;    // Флаг автоматического режима прохождения
+        this.isSkipMode = false;    // Флаг режима быстрой перемотки
+        this.isEnding = false;      // Флаг завершения игрового процесса
+        this.gameStarted = false;   // Флаг запуска игры из меню
+        this.currentSpeaker = null; // Текущий активный персонаж
 
         // История выборов - сохраняется между сессиями
-        this.choiceHistory = {};
+        this.choiceHistory = {};    // Объект с историей принятых решений
 
         // Лог диалогов текущей сессии
         this.dialogueLog = [];
@@ -37,7 +37,7 @@ class NovelEngine {
         this.settings = {
             textSpeed: 50,
             autoDelay: 3000,
-            musicVolume: 0.7,
+            musicVolume: 0.4,
             sfxVolume: 0.8
         };
 
@@ -449,8 +449,9 @@ class NovelEngine {
             this.startSlipperQuest();
         }
 
-        // Показ карты если указано
+        // Показ карты если указано — блокируем дальнейшее продвижение сценария
         if (scene.showMap) {
+            this.isWaitingForMap = true;
             setTimeout(() => {
                 this.showMap(scene.showMap);
             }, 1500);
@@ -505,9 +506,27 @@ class NovelEngine {
 
         // Переходим к предыдущей сцене
         this.currentIndex = previousIndex;
+
+        // Найти и восстановить фон из предыдущих сцен
+        this.restoreBackgroundFromHistory(previousIndex);
+
         this.renderSceneImmediate();
 
         this.showNotification('← Назад');
+    }
+
+    /**
+     * Восстановить фон из истории сцен
+     */
+    restoreBackgroundFromHistory(targetIndex) {
+        // Ищем последнюю сцену с фоном до текущего индекса
+        for (let i = targetIndex; i >= 0; i--) {
+            const scene = SCRIPT[i];
+            if (scene && scene.background) {
+                this.changeBackground(scene.background);
+                return;
+            }
+        }
     }
 
     /**
@@ -1024,6 +1043,14 @@ class NovelEngine {
             return;
         }
 
+        // Проверяем есть ли goto в текущей сцене — если да, не переходим по индексу
+        const currentScene = SCRIPT[this.currentIndex];
+        if (currentScene && currentScene.goto) {
+            // Вручную вызываем переход по goto
+            this.gotoLabel(currentScene.goto);
+            return;
+        }
+
         // Очистить таймер авто-режима
         if (this.autoTimeout) {
             clearTimeout(this.autoTimeout);
@@ -1032,14 +1059,15 @@ class NovelEngine {
 
         this.currentIndex++;
         this.processScene();
+
     }
 
     /**
      * Обработка клика
      */
     handleClick() {
-        // Игнорируем клики когда открыта карта
-        if (this.isMapOpen) return;
+        // Игнорируем клики когда открыта карта, исследуем локацию или ждём карту
+        if (this.isMapOpen || this.isExploringLocation || this.isWaitingForMap) return;
 
         if (this.isTyping) {
             this.finishTyping();
@@ -1575,11 +1603,12 @@ class NovelEngine {
         ];
 
         let html = '<div class="credits-section-title">Клуб одиноких сердец</div>';
-        html += '<div class="credits-divider"></div>';
 
         creditsData.forEach((char, index) => {
+            // Чередуем слева/справа
+            const position = index % 2 === 0 ? 'position-left' : 'position-right';
             html += `
-                <div class="credits-character" data-index="${index}">
+                <div class="credits-character ${position}" data-index="${index}">
                     <img src="${char.sprite}" alt="${char.name}" onerror="this.style.display='none'">
                     <h3>${char.name}</h3>
                     <p class="credits-role">${char.role}</p>
@@ -1588,12 +1617,11 @@ class NovelEngine {
             `;
         });
 
-        // Фраза Даши
+        // Фраза Даши — по центру
         html += `
-            <div class="credits-divider" data-index="${creditsData.length}"></div>
-            <div class="credits-character" data-index="${creditsData.length + 1}">
+            <div class="credits-character" data-index="${creditsData.length}" style="left: 50%; transform: translate(-50%, -50%); width: 60%;">
                 <h3>Слово Даше:</h3>
-                <p class="credits-description" style="font-style: italic; max-width: 500px;">
+                <p class="credits-description" style="font-style: italic; max-width: 600px; font-size: 1.2rem;">
                     «Рада, что мы все собрались спустя столько лет. Хоть время и раскидало нас по всей России — всем спасибо, всех люблю! 💖»
                 </p>
             </div>
@@ -1639,39 +1667,54 @@ class NovelEngine {
      * Анимация титров — показывать по очереди, по одному
      */
     animateCredits() {
-        const elements = document.querySelectorAll('.credits-character, .credits-divider, .credits-section-title');
+        const characters = document.querySelectorAll('.credits-character');
+        const title = document.querySelector('.credits-section-title');
         let currentIndex = 0;
 
+        // Сначала показываем заголовок
+        if (title) {
+            title.classList.add('visible');
+        }
+
         const showNext = () => {
-            // Скрыть предыдущий элемент (кроме заголовка и разделителей)
+            // Скрыть предыдущего персонажа
             if (currentIndex > 0) {
-                const prevElement = elements[currentIndex - 1];
-                if (prevElement.classList.contains('credits-character')) {
-                    prevElement.classList.remove('visible');
-                    prevElement.classList.add('fading-out');
+                const prevCharacter = characters[currentIndex - 1];
+                if (prevCharacter) {
+                    prevCharacter.classList.remove('visible');
+                    prevCharacter.classList.add('fading-out');
                 }
             }
 
-            if (currentIndex < elements.length) {
-                const element = elements[currentIndex];
-                element.classList.add('visible');
-                element.classList.remove('fading-out');
+            // Скрываем заголовок после первого персонажа
+            if (currentIndex === 1 && title) {
+                title.classList.remove('visible');
+            }
+
+            if (currentIndex < characters.length) {
+                const character = characters[currentIndex];
+                character.classList.add('visible');
+                character.classList.remove('fading-out');
                 currentIndex++;
-                this.creditsTimeout = setTimeout(showNext, 4000);
+
+                // Фраза Даши (последний элемент) — 10 секунд, остальные — 5 секунд
+                const delay = currentIndex === characters.length ? 10000 : 5000;
+                this.creditsTimeout = setTimeout(showNext, delay);
+
             } else {
                 // Все персонажи показаны — разрешить пропуск
                 this.creditsCanSkip = true;
                 document.getElementById('credits-skip')?.classList.remove('hidden');
 
-                // Через 3 секунды показать финальную надпись
+                // Через 4 секунды показать финальную надпись
                 this.creditsTimeout = setTimeout(() => {
                     this.showFinalCredits();
-                }, 3000);
+                }, 4000);
             }
         };
 
-        // Начать через 1 секунду
-        this.creditsTimeout = setTimeout(showNext, 1000);
+        // Начать через 2 секунды (показать заголовок)
+        this.creditsTimeout = setTimeout(showNext, 2000);
     }
 
     /**
@@ -1729,8 +1772,6 @@ class NovelEngine {
         // Вернуться в меню
         this.returnToMenu();
     }
-
-    // ===== ИНТЕРАКТИВНАЯ КАРТА =====
 
     /**
      * Начать квест с поиском тапка
@@ -1815,49 +1856,133 @@ class NovelEngine {
     handleMapClick(locationId, bgId) {
         this.visitedLocations.add(locationId);
 
-        // Проверяем, нашли ли тапок
+        // Скрываем карту
+        const mapPanel = document.getElementById('map-panel');
+        if (mapPanel) {
+            mapPanel.classList.add('hidden');
+        }
+        this.isMapOpen = false;
+
+        // Меняем фон на локацию
+        this.changeBackground(bgId);
+        this.isExploringLocation = true;
+
+        // Очищаем всех персонажей (Пахом не должен быть в локациях поиска)
+        this.elements.charLeft.innerHTML = '';
+        this.elements.charCenter.innerHTML = '';
+        this.elements.charRight.innerHTML = '';
+
+        // Возвращаем диалоговое окно
+        if (this.elements.dialogueBox) {
+            this.elements.dialogueBox.style.opacity = '1';
+        }
+
+        // Кнопка возврата на карту
+        const returnBtn = document.getElementById('btn-return-map');
+
+        // Специальная логика для гаражей
+        if (locationId === 'garazh') {
+            if (this.hasFoundSlipper) {
+                // Тапок найден - продолжаем сюжет
+                this.isExploringLocation = false;
+                this.isWaitingForMap = false;
+                if (returnBtn) returnBtn.classList.add('hidden');
+
+                // Восстанавливаем видимость персонажей
+                this.elements.charLeft.style.opacity = '1';
+                this.elements.charCenter.style.opacity = '1';
+                this.elements.charRight.style.opacity = '1';
+
+                this.showNotification('Возвращаемся к Пахому с тапком!');
+                setTimeout(() => {
+                    this.gotoLabel('slipper_quest_found');
+                }, 1500);
+
+            } else {
+                // Тапок не найден - Пахом ругается
+                this.elements.speakerName.textContent = 'Пахом';
+                this.elements.speakerName.style.color = '#8B4513';
+                this.elements.dialogueText.textContent = 'Вы ещё не нашли мой тапок?! А ну ищите дальше, мля!';
+
+                // Автоматически возвращаемся на карту через 2.5 сек
+                setTimeout(() => {
+                    this.returnToMapFromLocation();
+                }, 2500);
+            }
+            return;
+        }
+
+        // Проверяем, нашли ли тапок в этой локации
         if (locationId === this.slipperLocation && !this.hasFoundSlipper) {
             this.hasFoundSlipper = true;
-
-            // Сохраняем returnScene до hideMap
-            const returnScene = this.mapReturnScene;
-
-            this.hideMap();
-
-            // Меняем фон на локацию где найден тапок
-            this.changeBackground(bgId);
-
             this.showNotification('🥿 Вы нашли тапок Пахома!');
 
-            // Сбрасываем состояние карты
-            this.isMapOpen = false;
-            this.mapReturnScene = null;
-
-            // Переходим к сцене с найденным тапком с увеличенной задержкой
-            setTimeout(() => {
-                if (returnScene) {
-                    this.gotoLabel(returnScene + '_found');
-                }
-            }, 2000);
+            // Показываем диалог находки
+            this.showLocationDialogue(locationId, true);
+        } else if (this.hasFoundSlipper) {
+            // Тапок уже найден — напоминаем вернуться в гаражи
+            this.elements.speakerName.textContent = '';
+            this.elements.dialogueText.textContent = 'Тапок уже найден! Нужно вернуться в гаражи к Пахому.';
+            this.showNotification('🔧 Идите в Гаражи!');
         } else {
-
-            // Не нашли тапок — показываем уведомление, карта остаётся
-            const messages = [
-                'Здесь ничего нет... 🔍',
-                'Тапка тут нет! 👀',
-                'Пусто... 🤔',
-                'Не здесь! 🚫'
-            ];
-            const msg = messages[Math.floor(Math.random() * messages.length)];
-            this.showNotification(msg);
-
-            // Обновляем визуал кнопки как посещённой
-            const mapPanel = document.getElementById('map-panel');
-            const btn = mapPanel?.querySelector(`[data-location="${locationId}"]`);
-            if (btn) {
-                btn.classList.add('visited');
-            }
+            // Диалог поиска в локации
+            this.showLocationDialogue(locationId, false);
         }
+
+        // Показываем кнопку возврата на карту
+        if (returnBtn) {
+            returnBtn.classList.remove('hidden');
+        }
+    }
+
+    /**
+     * Показать диалог для локации
+     */
+    showLocationDialogue(locationId, foundSlipper) {
+        const dialogues = {
+            'class': {
+                search: 'Девушки тщательно осматривают класс. Под партами, в шкафах, за доской... Ничего похожего на тапок.',
+                found: 'Под учительским столом что-то пахнет и блестит... Это же тапок Пахома! Заминированный, как он и говорил!'
+            },
+            'school': {
+                search: 'Школьный двор пуст. Девушки проверяют скамейки и кусты, но тапка нигде нет.',
+                found: 'За углом школы, в куче листьев — тапок! Пахом будет рад!'
+            },
+            'park': {
+                search: 'В парке много скамеек и деревьев. Белки смотрят с любопытством, но тапка не видно.',
+                found: 'Под старым дубом, среди желудей — заветный тапок Пахома!'
+            },
+            'library': {
+                search: 'Пыльные полки, древние книги... Атмосфера загадочная, но тапка здесь нет.',
+                found: 'Между томами Достоевского и Толстого притаился тапок! Пахом говорил, что любит читать...'
+            },
+            'basement': {
+                search: 'В подвале темно и страшно. Девушки быстро осматриваются, но ничего не находят.',
+                found: 'В тёмном углу подвала мерцает что-то... Тапок! Как он сюда попал?!'
+            }
+        };
+
+        const dialogue = dialogues[locationId];
+        if (dialogue) {
+            this.elements.speakerName.textContent = '';
+            this.elements.dialogueText.textContent = foundSlipper ? dialogue.found : dialogue.search;
+        }
+    }
+
+    /**
+     * Вернуться на карту из локации
+     */
+    returnToMapFromLocation() {
+        this.isExploringLocation = false;
+
+        // Скрываем кнопку возврата
+        const returnBtn = document.getElementById('btn-return-map');
+        if (returnBtn) {
+            returnBtn.classList.add('hidden');
+        }
+
+        // Показываем карту
+        this.showMap(this.mapReturnScene);
     }
 
     /**
@@ -1886,6 +2011,14 @@ class NovelEngine {
                 if (this.mapReturnScene) {
                     this.gotoLabel(this.mapReturnScene);
                 }
+            });
+        }
+
+        // Кнопка возврата на карту
+        const returnBtn = document.getElementById('btn-return-map');
+        if (returnBtn) {
+            returnBtn.addEventListener('click', () => {
+                this.returnToMapFromLocation();
             });
         }
     }
